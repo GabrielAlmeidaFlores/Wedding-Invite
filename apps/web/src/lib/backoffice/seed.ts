@@ -44,8 +44,8 @@ export const seedWedding: WeddingRecord = {
   },
   visitorsIntro: wedding.wedding.visitorsLede,
   hotels: [...wedding.wedding.hotels],
-  rsvpDeadline: '2028-04-20',
-  updatedAt: '2026-09-23T12:00:00',
+  rsvpDeadline: '2028-04-29',
+  updatedAt: '2026-12-02T21:02:22.578Z',
 };
 
 export const seedGifts: GiftRecord[] = wedding.gifts.items.map((item, index) => ({
@@ -89,8 +89,8 @@ export const seedGuests: GuestRecord[] = [
     firstName: 'Carla',
     lastName: 'Mendes',
     family: 'Amigos da faculdade',
-    status: 'pending',
-    confirmedAt: null,
+    status: 'confirmed',
+    confirmedAt: '2026-09-23T17:59:28.221Z',
     notes: '',
   },
   {

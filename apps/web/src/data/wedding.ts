@@ -173,8 +173,8 @@ export const wedding: WeddingContent = {
   logoUrl: '/images/elementos/logo-principal.svg',
   giftsFlowerUrl: '/images/elementos/flor1.svg',
   albumFlowerUrl: '/images/elementos/flor1.svg',
-  dateLabel: '20 de maio de 2028',
-  dateTimeIso: '2028-05-20T16:00:00',
+  dateLabel: '3 de junho de 2028',
+  dateTimeIso: '2028-06-03T16:00:00',
   places: [
     {
       id: 'cerimonia',
@@ -188,7 +188,7 @@ export const wedding: WeddingContent = {
       id: 'recepcao',
       label: 'Recepção',
       icon: 'cheers',
-      when: 'Logo após a cerimônia',
+      when: 'às 17h15',
       name: 'Salão de Festas Rancho das Pedras',
       address: 'Itaberá - SP, Rodovia Eduardo Saigh, SP-249, KM 114',
     },
@@ -275,14 +275,10 @@ export const wedding: WeddingContent = {
     claimTaken: 'Este presente já foi escolhido por outra pessoa.',
     claimError: 'Não foi possível reservar agora. Tente de novo em instantes.',
     items: [
-      { id: 'tacas', name: 'Jogo de taças', priceCents: 18900 },
       { id: 'jantar', name: 'Jogo de jantar', priceCents: 25900 },
-      { id: 'cama', name: 'Jogo de cama', priceCents: 34900 },
       { id: 'toalhas', name: 'Jogo de toalhas', priceCents: 15900 },
       { id: 'cafeteira', name: 'Cafeteira', priceCents: 42900 },
       { id: 'panelas', name: 'Jogo de panelas', priceCents: 38900 },
-      { id: 'mala', name: 'Mala de viagem', priceCents: 59900 },
-      { id: 'quadro', name: 'Quadro da casa', priceCents: 21900 },
     ],
   },
   rsvp: {

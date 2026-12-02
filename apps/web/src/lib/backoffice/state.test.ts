@@ -84,7 +84,7 @@ describe('filterGuests', () => {
   it('should filter by status and name', () => {
     const guests = createSeedState().guests;
     expect(filterGuests(guests, 'souza', 'confirmed')).toHaveLength(2);
-    expect(filterGuests(guests, 'mendes', 'pending')).toHaveLength(2);
+    expect(filterGuests(guests, 'mendes', 'pending')).toHaveLength(1);
   });
 });
 
@@ -309,10 +309,10 @@ describe('computeGuestStats', () => {
   it('should count each registered guest once', () => {
     const stats = computeGuestStats(createSeedState().guests);
     expect(stats.total).toBe(8);
-    expect(stats.confirmed).toBe(4);
-    expect(stats.pending).toBe(3);
+    expect(stats.confirmed).toBe(5);
+    expect(stats.pending).toBe(2);
     expect(stats.declined).toBe(1);
-    expect(stats.percent).toBe(50);
+    expect(stats.percent).toBe(63);
   });
 });
 
