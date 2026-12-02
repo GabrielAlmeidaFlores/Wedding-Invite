@@ -12,6 +12,7 @@ export const seedWedding: WeddingRecord = {
   bride: wedding.bride,
   groom: wedding.groom,
   siteTitle: wedding.siteTitle,
+  primaryColor: wedding.primaryColor,
   dateTimeIso: wedding.dateTimeIso,
   photoUrl: wedding.heroImage,
   message: wedding.wedding.quote,
@@ -25,6 +26,8 @@ export const seedWedding: WeddingRecord = {
   dressArtAlign: wedding.dressCode.artAlign,
   albumArtUrl: wedding.album.art,
   logoUrl: wedding.logoUrl,
+  giftsFlowerUrl: wedding.giftsFlowerUrl,
+  albumFlowerUrl: wedding.albumFlowerUrl,
   envelopeUrl: wedding.hero.envelope,
   envelopeMobileUrl: wedding.hero.envelopeMobile,
   ceremony: {
@@ -39,6 +42,8 @@ export const seedWedding: WeddingRecord = {
     timeLabel: reception?.when ?? '',
     mapUrl: '',
   },
+  visitorsIntro: wedding.wedding.visitorsLede,
+  hotels: [...wedding.wedding.hotels],
   rsvpDeadline: '2028-04-20',
   updatedAt: '2026-09-23T12:00:00',
 };
@@ -53,6 +58,8 @@ export const seedGifts: GiftRecord[] = wedding.gifts.items.map((item, index) => 
   link: '',
   active: true,
   sortOrder: index,
+  claimedBy: null,
+  claimedAt: null,
 }));
 
 export const seedGuests: GuestRecord[] = [

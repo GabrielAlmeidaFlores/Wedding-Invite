@@ -13,6 +13,25 @@ export function formatClockLabel(time: string): string {
   return `às ${hour}h${minute}`;
 }
 
+export function parseClockLabel(label: string): string {
+  const trimmed = label.trim();
+  const clock = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  if (clock?.[1] && clock[2]) {
+    const hour = Number(clock[1]);
+    const minute = Number(clock[2]);
+    if (Number.isInteger(hour) && hour <= 23 && Number.isInteger(minute) && minute <= 59) {
+      return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    }
+  }
+  const labeled = /^às\s+(\d{1,2})h(\d{2})?$/i.exec(trimmed);
+  if (!labeled?.[1]) return '';
+  const hour = Number(labeled[1]);
+  const minute = labeled[2] ? Number(labeled[2]) : 0;
+  if (!Number.isInteger(hour) || hour > 23) return '';
+  if (!Number.isInteger(minute) || minute > 59) return '';
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
 export function splitDateTime(iso: string): { date: string; time: string } {
   const [date = '', timePart = '16:00:00'] = iso.split('T');
   return { date, time: timePart.slice(0, 5) };

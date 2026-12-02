@@ -23,28 +23,55 @@ export function RsvpSection() {
   const copy = wedding.rsvp;
   const record = getWedding(snapshot, DEFAULT_WEDDING_ID);
   const closed = isDeadlinePassed(record?.rsvpDeadline ?? null, new Date());
-  const [fullName, setFullName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [presence, setPresence] = useState<Presence | ''>('');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<RsvpErrors>({});
   const [submitted, setSubmitted] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error' | 'unknown'>('idle');
   const [confirmedPresence, setConfirmedPresence] = useState<Presence>('yes');
+  const [confirmedName, setConfirmedName] = useState('');
 
   const showErrors = submitted ? errors : {};
 
-  const focusField = (field: 'fullName' | 'presence-yes') => {
+  const focusField = (field: 'firstName' | 'lastName' | 'presence-yes') => {
     document.getElementById(field)?.focus();
+  };
+
+  const clearError = (field: 'firstName' | 'lastName' | 'presence') => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const resetForm = () => {
+    setFirstName('');
+    setLastName('');
+    setPresence('');
+    setNotes('');
+    setErrors({});
+    setSubmitted(false);
+  };
+
+  const prepareAnother = () => {
+    resetForm();
+    setStatus('idle');
+    requestAnimationFrame(() => focusField('firstName'));
   };
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const draft = { fullName, presence, notes };
+    const draft = { firstName, lastName, presence, notes };
     const nextErrors = validateRsvp(draft);
     setErrors(nextErrors);
     setSubmitted(true);
     if (hasRsvpErrors(nextErrors)) {
-      if (nextErrors.fullName) focusField('fullName');
+      if (nextErrors.firstName) focusField('firstName');
+      else if (nextErrors.lastName) focusField('lastName');
       else focusField('presence-yes');
       return;
     }
@@ -54,8 +81,15 @@ export function RsvpSection() {
 
     setStatus('submitting');
     try {
-      await submitRsvp(payload);
+      const saved = await submitRsvp(payload);
+      if (!saved) {
+        setStatus('unknown');
+        focusField('firstName');
+        return;
+      }
       setConfirmedPresence(payload.presence);
+      setConfirmedName(`${payload.firstName} ${payload.lastName}`.trim());
+      resetForm();
       setStatus('success');
     } catch {
       setStatus('error');
@@ -76,117 +110,154 @@ export function RsvpSection() {
           <div className="rsvp-success" role="status">
             <p>O prazo para confirmar presença já encerrou. Qualquer dúvida, fale com os noivos.</p>
           </div>
-        ) : status === 'success' ? (
-          <div className="rsvp-success" role="status">
-            <p>{confirmedPresence === 'yes' ? copy.successYes : copy.successNo}</p>
-            <Button type="button" variant="ghost" onClick={() => setStatus('idle')}>
-              {copy.edit}
-            </Button>
-          </div>
         ) : (
-          <form className="rsvp-card" noValidate onSubmit={(event) => void onSubmit(event)}>
-            <div className={showErrors.fullName ? 'field has-error' : 'field'}>
-              <label htmlFor="fullName">{copy.nameLabel}</label>
-              <input
-                id="fullName"
-                name="fullName"
-                type="text"
-                autoComplete="name"
-                placeholder={copy.namePlaceholder}
-                value={fullName}
-                maxLength={120}
-                aria-invalid={showErrors.fullName ? true : undefined}
-                aria-describedby={showErrors.fullName ? 'fullName-error' : undefined}
-                onChange={(event) => {
-                  setFullName(event.target.value);
-                  setErrors((current) => {
-                    if (!current.fullName) return current;
-                    const next = { ...current };
-                    delete next.fullName;
-                    return next;
-                  });
-                }}
-              />
-              {showErrors.fullName ? (
-                <p id="fullName-error" className="field-error" role="alert">
-                  {copy.errors.name}
+          <>
+            {status === 'success' ? (
+              <div className="rsvp-success rsvp-success-followup" role="status">
+                <p>
+                  {confirmedName ? `${confirmedName}: ` : ''}
+                  {confirmedPresence === 'yes' ? copy.successYes : copy.successNo}
                 </p>
-              ) : null}
-            </div>
-
-            <fieldset className={showErrors.presence ? 'has-error' : undefined}>
-              <legend>{copy.presenceLabel}</legend>
-              <div className="choices">
-                <label className="choice">
-                  <input
-                    id="presence-yes"
-                    type="radio"
-                    name="presence"
-                    value="yes"
-                    checked={presence === 'yes'}
-                    onChange={() => {
-                      setPresence('yes');
-                      setErrors((current) => {
-                        if (!current.presence) return current;
-                        const next = { ...current };
-                        delete next.presence;
-                        return next;
-                      });
-                    }}
-                  />
-                  <span>{copy.presenceYes}</span>
-                </label>
-                <label className="choice">
-                  <input
-                    type="radio"
-                    name="presence"
-                    value="no"
-                    checked={presence === 'no'}
-                    onChange={() => {
-                      setPresence('no');
-                      setErrors((current) => {
-                        if (!current.presence) return current;
-                        const next = { ...current };
-                        delete next.presence;
-                        return next;
-                      });
-                    }}
-                  />
-                  <span>{copy.presenceNo}</span>
-                </label>
+                <Button type="button" variant="ghost" onClick={prepareAnother}>
+                  {copy.another}
+                </Button>
               </div>
-              {showErrors.presence ? (
-                <p className="field-error" role="alert">
-                  {copy.errors.presence}
-                </p>
-              ) : null}
-            </fieldset>
-
-            <div className="field">
-              <label htmlFor="notes">
-                {copy.notesLabel} <span className="optional">opcional</span>
-              </label>
-              <textarea
-                id="notes"
-                name="notes"
-                rows={4}
-                maxLength={500}
-                placeholder={copy.notesPlaceholder}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-              />
-            </div>
-
-            {status === 'error' ? (
-              <p className="field-error" role="alert">
-                {copy.errors.submit}
-              </p>
             ) : null}
+            {status !== 'success' ? (
+              <form className="rsvp-card" noValidate onSubmit={(event) => void onSubmit(event)}>
+                <div className="rsvp-name">
+                  <div className={showErrors.firstName || status === 'unknown' ? 'field has-error' : 'field'}>
+                    <label htmlFor="firstName">{copy.nameLabel}</label>
+                    <input
+                      id="firstName"
+                      name="firstName"
+                      type="text"
+                      autoComplete="given-name"
+                      placeholder={copy.namePlaceholder}
+                      value={firstName}
+                      maxLength={60}
+                      aria-invalid={showErrors.firstName || status === 'unknown' ? true : undefined}
+                      aria-describedby={
+                        showErrors.firstName
+                          ? 'firstName-error'
+                          : status === 'unknown'
+                            ? 'rsvp-not-found'
+                            : undefined
+                      }
+                      onChange={(event) => {
+                        setFirstName(event.target.value);
+                        clearError('firstName');
+                        setStatus((current) => (current === 'unknown' ? 'idle' : current));
+                      }}
+                    />
+                    {showErrors.firstName ? (
+                      <p id="firstName-error" className="field-error" role="alert">
+                        {copy.errors.name}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className={showErrors.lastName || status === 'unknown' ? 'field has-error' : 'field'}>
+                    <label htmlFor="lastName">{copy.lastNameLabel}</label>
+                    <input
+                      id="lastName"
+                      name="lastName"
+                      type="text"
+                      autoComplete="family-name"
+                      placeholder={copy.lastNamePlaceholder}
+                      value={lastName}
+                      maxLength={80}
+                      aria-invalid={showErrors.lastName || status === 'unknown' ? true : undefined}
+                      aria-describedby={
+                        showErrors.lastName
+                          ? 'lastName-error'
+                          : status === 'unknown'
+                            ? 'rsvp-not-found'
+                            : undefined
+                      }
+                      onChange={(event) => {
+                        setLastName(event.target.value);
+                        clearError('lastName');
+                        setStatus((current) => (current === 'unknown' ? 'idle' : current));
+                      }}
+                    />
+                    {showErrors.lastName ? (
+                      <p id="lastName-error" className="field-error" role="alert">
+                        {copy.errors.lastName}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                {status === 'unknown' ? (
+                  <p id="rsvp-not-found" className="field-error" role="alert">
+                    {copy.errors.notFound}
+                  </p>
+                ) : null}
 
-            <Button type="submit" fullWidth disabled={status === 'submitting'}>
-              {status === 'submitting' ? copy.submitting : copy.submit}
-            </Button>
-          </form>
+                <fieldset className={showErrors.presence ? 'has-error' : undefined}>
+                  <legend>{copy.presenceLabel}</legend>
+                  <div className="choices">
+                    <label className="choice">
+                      <input
+                        id="presence-yes"
+                        type="radio"
+                        name="presence"
+                        value="yes"
+                        checked={presence === 'yes'}
+                        onChange={() => {
+                          setPresence('yes');
+                          clearError('presence');
+                        }}
+                      />
+                      <span>{copy.presenceYes}</span>
+                    </label>
+                    <label className="choice">
+                      <input
+                        type="radio"
+                        name="presence"
+                        value="no"
+                        checked={presence === 'no'}
+                        onChange={() => {
+                          setPresence('no');
+                          clearError('presence');
+                        }}
+                      />
+                      <span>{copy.presenceNo}</span>
+                    </label>
+                  </div>
+                  {showErrors.presence ? (
+                    <p className="field-error" role="alert">
+                      {copy.errors.presence}
+                    </p>
+                  ) : null}
+                </fieldset>
+
+                <div className="field">
+                  <label htmlFor="notes">
+                    {copy.notesLabel} <span className="optional">opcional</span>
+                  </label>
+                  <textarea
+                    id="notes"
+                    name="notes"
+                    rows={4}
+                    maxLength={500}
+                    placeholder={copy.notesPlaceholder}
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                  />
+                </div>
+
+                {status === 'error' ? (
+                  <p className="field-error" role="alert">
+                    {copy.errors.submit}
+                  </p>
+                ) : null}
+
+                <Button type="submit" fullWidth disabled={status === 'submitting'}>
+                  {status === 'submitting' ? copy.submitting : copy.submit}
+                </Button>
+              </form>
+            ) : null}
+          </>
         )}
       </div>
     </section>

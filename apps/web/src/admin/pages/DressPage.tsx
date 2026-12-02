@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { readImageFile } from '@/admin/read-file';
+import { missingFieldsMessage, notifySaved, readChosenImage } from '@/admin/feedback';
 import { getWedding } from '@/lib/backoffice/state';
 import { patchWedding } from '@/lib/backoffice/store';
 import type { Notify } from '@/admin/toast';
@@ -24,20 +24,32 @@ export function DressPage({ user, notify }: DressPageProps) {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    patchWedding(user.weddingId, {
-      dressName: name.trim(),
-      dressText: text.trim(),
-      dressArtUrl: artUrl,
-      dressArtAlign: artAlign,
-    });
-    notify('Traje atualizado.', 'success');
+    const missing = [
+      !name.trim() ? 'o tipo do traje' : '',
+      !text.trim() ? 'o texto' : '',
+    ].filter((label) => label.length > 0);
+    if (missing.length > 0) {
+      notify(missingFieldsMessage(missing), 'warning');
+      return;
+    }
+    notifySaved(
+      notify,
+      () =>
+        patchWedding(user.weddingId, {
+          dressName: name.trim(),
+          dressText: text.trim(),
+          dressArtUrl: artUrl,
+          dressArtAlign: artAlign,
+        }),
+      'Traje atualizado.',
+    );
   };
 
   return (
     <section>
       <h1 className="admin-page-title">O que vestir</h1>
       <p className="admin-lede">O tipo, o texto e a ilustração aparecem na seção do site.</p>
-      <form className="admin-panel admin-form" onSubmit={onSubmit}>
+      <form className="admin-panel admin-form" noValidate onSubmit={onSubmit}>
         <div className="admin-field">
           <label htmlFor="dress-name">Tipo do traje</label>
           <input id="dress-name" value={name} onChange={(event) => setName(event.target.value)} required />
@@ -59,7 +71,7 @@ export function DressPage({ user, notify }: DressPageProps) {
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;
-                  void readImageFile(file).then(setArtUrl);
+                  void readChosenImage(file, notify, setArtUrl);
                 }}
               />
             </div>

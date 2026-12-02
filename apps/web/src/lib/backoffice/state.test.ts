@@ -4,38 +4,58 @@ import { createSeedState, DEFAULT_WEDDING_ID } from '@/lib/backoffice/seed';
 import {
   alignSiteContent,
   applyPublicRsvp,
+  claimGift,
   restoreContent,
   filterGuests,
+  listClaimedGifts,
   listGifts,
   moveGift,
+  releaseGift,
   removeGuest,
   saveGuest,
 } from '@/lib/backoffice/state';
-import { computeGuestStats } from '@/lib/backoffice/stats';
+import { buildWeddingAlerts, computeGuestStats } from '@/lib/backoffice/stats';
 import { canManageEvent, canManageGuests, canViewGuests } from '@/lib/backoffice/permissions';
 
 describe('applyPublicRsvp', () => {
   it('should update an existing guest when the name matches', () => {
     const next = applyPublicRsvp(createSeedState(), DEFAULT_WEDDING_ID, {
-      fullName: 'Carla Mendes',
+      firstName: 'Carla',
+      lastName: 'Mendes',
       presence: 'yes',
       notes: '  chego um pouco atrasada  ',
     }, '2026-09-23T15:00:00');
     const guest = next.guests.find((item) => item.id === 'guest-carla');
+    expect(next.guests.filter((item) => item.lastName === 'Mendes' && item.firstName === 'Carla')).toHaveLength(1);
     expect(guest?.status).toBe('confirmed');
+    expect(guest?.family).toBe('Amigos da faculdade');
     expect(guest?.notes).toBe('chego um pouco atrasada');
     expect(guest?.confirmedAt).toBe('2026-09-23T15:00:00');
   });
 
-  it('should create a guest when the name is new', () => {
-    const next = applyPublicRsvp(createSeedState(), DEFAULT_WEDDING_ID, {
-      fullName: 'Marina Lopes',
+  it('should associate a pre-registered guest when only the spelling differs', () => {
+    const seeded = createSeedState();
+    const next = applyPublicRsvp(seeded, DEFAULT_WEDDING_ID, {
+      firstName: '  carla ',
+      lastName: 'mendes',
       presence: 'no',
       notes: '',
     }, '2026-09-23T15:00:00');
-    const created = next.guests.find((item) => item.firstName === 'Marina' && item.lastName === 'Lopes');
-    expect(created?.status).toBe('declined');
-    expect(created?.weddingId).toBe(DEFAULT_WEDDING_ID);
+    expect(next.guests).toHaveLength(seeded.guests.length);
+    expect(next.guests.find((item) => item.id === 'guest-carla')?.status).toBe('declined');
+    expect(next.guests.find((item) => item.id === 'guest-diego')?.status).toBe('pending');
+  });
+
+  it('should leave the list unchanged when the name is not registered', () => {
+    const seeded = createSeedState();
+    const next = applyPublicRsvp(seeded, DEFAULT_WEDDING_ID, {
+      firstName: 'Marina',
+      lastName: 'Lopes',
+      presence: 'no',
+      notes: '',
+    }, '2026-09-23T15:00:00');
+    expect(next).toBe(seeded);
+    expect(next.guests.some((item) => item.firstName === 'Marina')).toBe(false);
   });
 
   it('should keep another wedding isolated', () => {
@@ -51,7 +71,8 @@ describe('applyPublicRsvp', () => {
       notes: '',
     });
     const next = applyPublicRsvp(withOther, DEFAULT_WEDDING_ID, {
-      fullName: 'Outro Casal',
+      firstName: 'Outro',
+      lastName: 'Casal',
       presence: 'yes',
       notes: '',
     }, '2026-09-23T15:00:00');
@@ -64,6 +85,41 @@ describe('filterGuests', () => {
     const guests = createSeedState().guests;
     expect(filterGuests(guests, 'souza', 'confirmed')).toHaveLength(2);
     expect(filterGuests(guests, 'mendes', 'pending')).toHaveLength(2);
+  });
+});
+
+describe('claimGift', () => {
+  it('should reserve an available gift for the guest who claimed it', () => {
+    const seeded = createSeedState();
+    const gift = listGifts(seeded, DEFAULT_WEDDING_ID)[0];
+    if (!gift) throw new Error('missing gift');
+    const next = claimGift(seeded, gift.id, '  Ana Souza ', '2026-09-23T15:00:00');
+    expect(next).not.toBeNull();
+    expect(next?.gifts.find((item) => item.id === gift.id)).toMatchObject({
+      claimedBy: 'Ana Souza',
+      claimedAt: '2026-09-23T15:00:00',
+    });
+    expect(listClaimedGifts(next!, DEFAULT_WEDDING_ID)).toHaveLength(1);
+  });
+
+  it('should refuse a gift that was already claimed', () => {
+    const seeded = createSeedState();
+    const gift = listGifts(seeded, DEFAULT_WEDDING_ID)[0];
+    if (!gift) throw new Error('missing gift');
+    const claimed = claimGift(seeded, gift.id, 'Ana Souza', '2026-09-23T15:00:00');
+    expect(claimed).not.toBeNull();
+    expect(claimGift(claimed!, gift.id, 'Bruno Souza', '2026-09-23T16:00:00')).toBeNull();
+  });
+
+  it('should put a released gift back on the public list', () => {
+    const seeded = createSeedState();
+    const gift = listGifts(seeded, DEFAULT_WEDDING_ID)[0];
+    if (!gift) throw new Error('missing gift');
+    const claimed = claimGift(seeded, gift.id, 'Ana Souza', '2026-09-23T15:00:00');
+    if (!claimed) throw new Error('claim failed');
+    const released = releaseGift(claimed, gift.id);
+    expect(released.gifts.find((item) => item.id === gift.id)?.claimedBy).toBeNull();
+    expect(listClaimedGifts(released, DEFAULT_WEDDING_ID)).toHaveLength(0);
   });
 });
 
@@ -165,8 +221,29 @@ describe('alignSiteContent', () => {
     const next = alignSiteContent({ ...seeded, weddings: [legacy as typeof current] });
     expect(next.weddings[0]?.dressName).toBe('Confortável e bonito');
     expect(next.weddings[0]?.dressText).toContain('Não teremos traje obrigatório');
-    expect(next.weddings[0]?.dressArtUrl).toBe('/images/elementos/simba1.webp');
+    expect(next.weddings[0]?.dressArtUrl).toBe('/images/elementos/simba3.png');
     expect(next.weddings[0]?.dressArtAlign).toBe('right');
+  });
+
+  it('should fill visitors stay fields when they were never saved', () => {
+    const seeded = createSeedState();
+    const current = seeded.weddings[0];
+    if (!current) throw new Error('missing wedding');
+    const { visitorsIntro: _visitorsIntro, hotels: _hotels, ...legacy } = current;
+    const next = alignSiteContent({ ...seeded, weddings: [legacy as typeof current] });
+    expect(next.weddings[0]?.visitorsIntro).toContain('Itaberá');
+    expect(next.weddings[0]?.hotels).toEqual([...wedding.wedding.hotels]);
+  });
+
+  it('should replace the previous dress illustration with the current default', () => {
+    const seeded = createSeedState();
+    const current = seeded.weddings[0];
+    if (!current) throw new Error('missing wedding');
+    const next = alignSiteContent({
+      ...seeded,
+      weddings: [{ ...current, dressArtUrl: '/images/elementos/simba1.webp' }],
+    });
+    expect(next.weddings[0]?.dressArtUrl).toBe('/images/elementos/simba3.png');
   });
 
   it('should keep a known dress art side and correct an unknown one', () => {
@@ -203,6 +280,20 @@ describe('alignSiteContent', () => {
     expect(next.weddings[0]?.logoUrl).toBe('/images/elementos/logo-principal.svg');
   });
 
+  it('should fill the primary color when it was never saved', () => {
+    const seeded = createSeedState();
+    const current = seeded.weddings[0];
+    if (!current) throw new Error('missing wedding');
+    const { primaryColor: _primaryColor, ...legacy } = current;
+    const next = alignSiteContent({ ...seeded, weddings: [legacy as typeof current] });
+    expect(next.weddings[0]?.primaryColor).toBe('#02345b');
+    const kept = alignSiteContent({
+      ...seeded,
+      weddings: [{ ...current, primaryColor: '#C45C26' }],
+    });
+    expect(kept.weddings[0]?.primaryColor).toBe('#c45c26');
+  });
+
   it('should fill the envelope art when it was never saved', () => {
     const seeded = createSeedState();
     const current = seeded.weddings[0];
@@ -222,6 +313,21 @@ describe('computeGuestStats', () => {
     expect(stats.pending).toBe(3);
     expect(stats.declined).toBe(1);
     expect(stats.percent).toBe(50);
+  });
+});
+
+describe('buildWeddingAlerts', () => {
+  it('should name the wedding fields that still need attention', () => {
+    const wedding = createSeedState().weddings[0];
+    if (!wedding) throw new Error('missing wedding');
+    const alerts = buildWeddingAlerts(
+      { ...wedding, message: '   ', closingLine: '', dressText: '' },
+      { total: 0, confirmed: 0, pending: 0, declined: 0, percent: 0 },
+      new Date('2026-01-01T12:00:00'),
+    );
+    expect(alerts[0]?.detail).toContain('mensagem do casal');
+    expect(alerts[0]?.detail).toContain('frase do rodapé');
+    expect(alerts[0]?.detail).toContain('traje');
   });
 });
 

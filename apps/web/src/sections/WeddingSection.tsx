@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useWeddingSite } from '@/hooks/use-wedding-site';
 import { padUnit } from '@/lib/countdown';
 import { mapsLink } from '@/lib/maps';
@@ -6,6 +7,7 @@ import { useReveal } from '@/hooks/use-reveal';
 import { Button } from '@/components/Button';
 import { PlaceDivider } from '@/components/PlaceArt';
 import { SectionHeading } from '@/components/SectionHeading';
+import { VisitorsStayModal } from '@/components/VisitorsStayModal';
 
 const COUNTDOWN_UNITS = [
   { key: 'days', label: 'Dias' },
@@ -39,6 +41,8 @@ function WeddingCountdown() {
 export function WeddingSection() {
   const wedding = useWeddingSite();
   const ref = useReveal<HTMLElement>();
+  const [visitorsOpen, setVisitorsOpen] = useState(false);
+  const hotels = wedding.wedding.hotels;
 
   return (
     <section className="section section-wedding" id="casamento" aria-labelledby="casamento-title" ref={ref}>
@@ -77,8 +81,23 @@ export function WeddingSection() {
               </div>
             ))}
           </div>
+          <div className="visitors-cta">
+            <Button type="button" className="visitors-cta-btn" onClick={() => setVisitorsOpen(true)}>
+              {wedding.wedding.visitorsButton}
+            </Button>
+          </div>
         </div>
       </div>
+      {visitorsOpen ? (
+        <VisitorsStayModal
+          title={wedding.wedding.visitorsTitle}
+          lede={wedding.wedding.visitorsLede}
+          mapsLabel={wedding.wedding.visitorsMapsLabel}
+          closeLabel={wedding.wedding.visitorsClose}
+          hotels={hotels}
+          onClose={() => setVisitorsOpen(false)}
+        />
+      ) : null}
     </section>
   );
 }

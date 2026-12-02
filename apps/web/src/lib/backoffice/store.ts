@@ -2,8 +2,10 @@ import { createSeedState } from '@/lib/backoffice/seed';
 import {
   alignSiteContent,
   applyPublicRsvp,
+  claimGift as claimGiftState,
   restoreContent,
   moveGift,
+  releaseGift as releaseGiftState,
   removeGift,
   removeGuest,
   saveGift,
@@ -40,7 +42,9 @@ function readStorage(): BackofficeState | null {
 }
 
 function writeStorage(state: BackofficeState) {
-  if (typeof localStorage === 'undefined') return;
+  if (typeof localStorage === 'undefined') {
+    throw new Error('STORAGE_UNAVAILABLE');
+  }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
@@ -49,14 +53,16 @@ const initial = alignSiteContent(stored ?? createSeedState());
 let snapshot: BackofficeState = initial;
 if (stored && initial !== stored) writeStorage(initial);
 
-function emit() {
-  writeStorage(snapshot);
-  listeners.forEach((listener) => listener());
-}
-
 function commit(next: BackofficeState) {
+  const previous = snapshot;
   snapshot = next;
-  emit();
+  try {
+    writeStorage(snapshot);
+  } catch (error) {
+    snapshot = previous;
+    throw error;
+  }
+  listeners.forEach((listener) => listener());
 }
 
 export function getBackofficeState(): BackofficeState {
@@ -96,6 +102,17 @@ export function reorderGift(weddingId: string, giftId: string, direction: -1 | 1
   commit(moveGift(snapshot, weddingId, giftId, direction));
 }
 
+export function claimPublicGift(giftId: string, claimedBy: string): boolean {
+  const next = claimGiftState(snapshot, giftId, claimedBy, new Date().toISOString());
+  if (!next) return false;
+  commit(next);
+  return true;
+}
+
+export function releaseClaimedGift(giftId: string) {
+  commit(releaseGiftState(snapshot, giftId));
+}
+
 export function upsertGuest(guest: GuestRecord) {
   commit(saveGuest(snapshot, guest));
 }
@@ -104,6 +121,9 @@ export function deleteGuest(guestId: string) {
   commit(removeGuest(snapshot, guestId));
 }
 
-export function recordPublicRsvp(weddingId: string, input: PublicRsvpInput) {
-  commit(applyPublicRsvp(snapshot, weddingId, input, new Date().toISOString()));
+export function recordPublicRsvp(weddingId: string, input: PublicRsvpInput): boolean {
+  const next = applyPublicRsvp(snapshot, weddingId, input, new Date().toISOString());
+  if (next === snapshot) return false;
+  commit(next);
+  return true;
 }

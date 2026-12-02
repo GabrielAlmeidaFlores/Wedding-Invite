@@ -14,7 +14,8 @@ export function AlbumSection() {
   const { photos, addFiles, removePhoto } = useAlbum();
   const [activeId, setActiveId] = useState<string | null>(null);
   const copy = wedding.album;
-  const albumArt = useWeddingSite().album.art;
+  const site = useWeddingSite();
+  const albumArt = site.album.art;
 
   return (
     <section className="section section-album" id="album" aria-labelledby="album-title" ref={ref}>
@@ -26,6 +27,7 @@ export function AlbumSection() {
           title={copy.title}
           lede={copy.text}
           ornament="flower"
+          ornamentSrc={site.albumFlowerUrl}
         />
         <div className="section-actions">
           <Button type="button" onClick={() => inputRef.current?.click()}>

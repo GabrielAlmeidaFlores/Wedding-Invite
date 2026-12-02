@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { readImageFile } from '@/admin/read-file';
+import { notifySaved, readChosenImage } from '@/admin/feedback';
 import { getWedding } from '@/lib/backoffice/state';
 import { patchWedding } from '@/lib/backoffice/store';
 import type { Notify } from '@/admin/toast';
@@ -21,8 +21,7 @@ export function AlbumPage({ user, notify }: AlbumPageProps) {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    patchWedding(user.weddingId, { albumArtUrl: artUrl });
-    notify('Álbum atualizado.', 'success');
+    notifySaved(notify, () => patchWedding(user.weddingId, { albumArtUrl: artUrl }), 'Álbum atualizado.');
   };
 
   return (
@@ -43,7 +42,7 @@ export function AlbumPage({ user, notify }: AlbumPageProps) {
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;
-                  void readImageFile(file).then(setArtUrl);
+                  void readChosenImage(file, notify, setArtUrl);
                 }}
               />
             </div>

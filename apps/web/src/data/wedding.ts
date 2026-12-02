@@ -27,6 +27,14 @@ export type WeddingPlace = {
   mapUrl?: string;
 };
 
+export type HotelStay = {
+  id: string;
+  name: string;
+  address: string;
+  mapUrl: string;
+  note: string;
+};
+
 export type GiftItem = {
   id: string;
   name: string;
@@ -41,10 +49,13 @@ export type WeddingContent = {
   groom: string;
   bride: string;
   siteTitle: string;
+  primaryColor: string;
   phrase: string;
   heroImage: string;
   heroImageAlt: string;
   logoUrl: string;
+  giftsFlowerUrl: string;
+  albumFlowerUrl: string;
   dateLabel: string;
   dateTimeIso: string;
   places: readonly WeddingPlace[];
@@ -63,6 +74,12 @@ export type WeddingContent = {
     title: string;
     lede: string;
     mapsLabel: string;
+    visitorsButton: string;
+    visitorsTitle: string;
+    visitorsLede: string;
+    visitorsMapsLabel: string;
+    visitorsClose: string;
+    hotels: readonly HotelStay[];
   };
   dressCode: {
     eyebrow: string;
@@ -80,6 +97,15 @@ export type WeddingContent = {
     button: string;
     giveLabel: string;
     url: string;
+    claimTitle: string;
+    claimLede: string;
+    claimFirstName: string;
+    claimLastName: string;
+    claimConfirm: string;
+    claimCancel: string;
+    claimMissing: string;
+    claimTaken: string;
+    claimError: string;
     items: readonly GiftItem[];
   };
   rsvp: {
@@ -87,7 +113,9 @@ export type WeddingContent = {
     title: string;
     lede: string;
     nameLabel: string;
+    lastNameLabel: string;
     namePlaceholder: string;
+    lastNamePlaceholder: string;
     presenceLabel: string;
     presenceYes: string;
     presenceNo: string;
@@ -95,12 +123,14 @@ export type WeddingContent = {
     notesPlaceholder: string;
     submit: string;
     submitting: string;
-    edit: string;
+    another: string;
     successYes: string;
     successNo: string;
     errors: {
       name: string;
+      lastName: string;
       presence: string;
+      notFound: string;
       submit: string;
     };
   };
@@ -136,10 +166,13 @@ export const wedding: WeddingContent = {
   groom: 'João Gabriel',
   bride: 'Geísa Vitória',
   siteTitle: 'Geísa & João Gabriel',
+  primaryColor: '#02345b',
   phrase: 'Um dia inteiro para dizer sim ao que escolhemos juntos.',
   heroImage: '/images/fotos/capa/bg-foto-principal.png',
   heroImageAlt: 'Foto principal do casal',
   logoUrl: '/images/elementos/logo-principal.svg',
+  giftsFlowerUrl: '/images/elementos/flor1.svg',
+  albumFlowerUrl: '/images/elementos/flor1.svg',
   dateLabel: '20 de maio de 2028',
   dateTimeIso: '2028-05-20T16:00:00',
   places: [
@@ -183,6 +216,35 @@ export const wedding: WeddingContent = {
     title: 'O casamento',
     lede: 'Tudo o que você precisa para chegar com calma e celebrar conosco.',
     mapsLabel: 'Como chegar',
+    visitorsButton: 'Para quem vem de fora',
+    visitorsTitle: 'Hospedagem',
+    visitorsLede:
+      'Se você vem de outra cidade, reunimos algumas opções perto de Itaberá para facilitar sua estadia.',
+    visitorsMapsLabel: 'Ver no mapa',
+    visitorsClose: 'Fechar',
+    hotels: [
+      {
+        id: 'hotel-rancho-das-pedras',
+        name: 'Rancho das Pedras',
+        address: 'Rodovia Eduardo Saigh, SP-249, KM 114 - Ribeirão Bonito, Itaberá - SP, 18440-000',
+        mapUrl: 'https://maps.app.goo.gl/o1GabJuC1YNc2C2s9',
+        note: 'Ao lado da festa',
+      },
+      {
+        id: 'hotel-rancho-xv',
+        name: 'Rancho XV',
+        address: 'Itaberá, Itapeva - SP, 18440-000',
+        mapUrl: 'https://maps.app.goo.gl/MeXukNb7RyYCNLTQ8',
+        note: '17 min do local da festa',
+      },
+      {
+        id: 'hotel-sophita',
+        name: 'Sophita Business Hotel',
+        address: 'R. Cel. José Pedro de Lima, 17 - Centro, Itaberá - SP, 18440-000',
+        mapUrl: 'https://maps.app.goo.gl/UU6Uobrry5nwoDZZA',
+        note: '5 min da festa',
+      },
+    ],
   },
   dressCode: {
     eyebrow: 'traje - como se vestir',
@@ -191,7 +253,7 @@ export const wedding: WeddingContent = {
       'Não teremos traje obrigatório. Queremos que você se sinta confortável, bonito(a) e à vontade para aproveitar cada momento desse dia com a gente.',
       'Escolha um look que tenha a sua cara e venha celebrar! 🤍',
     ],
-    art: '/images/elementos/simba1.webp',
+    art: '/images/elementos/simba3.png',
     artAlign: 'right',
     referencesTitle: 'Referências',
     references: [],
@@ -203,6 +265,15 @@ export const wedding: WeddingContent = {
     button: 'Ver lista de presentes',
     giveLabel: 'Presentear',
     url: '',
+    claimTitle: 'Quem está presentando?',
+    claimLede: 'Informe seu nome para reservar este presente. Depois disso, ele sai da lista.',
+    claimFirstName: 'Nome',
+    claimLastName: 'Sobrenome',
+    claimConfirm: 'Confirmar presente',
+    claimCancel: 'Cancelar',
+    claimMissing: 'Informe o nome e o sobrenome.',
+    claimTaken: 'Este presente já foi escolhido por outra pessoa.',
+    claimError: 'Não foi possível reservar agora. Tente de novo em instantes.',
     items: [
       { id: 'tacas', name: 'Jogo de taças', priceCents: 18900 },
       { id: 'jantar', name: 'Jogo de jantar', priceCents: 25900 },
@@ -218,8 +289,10 @@ export const wedding: WeddingContent = {
     eyebrow: 'Presença',
     title: 'Confirme sua presença',
     lede: 'Sua resposta nos ajuda a cuidar de cada detalhe deste dia.',
-    nameLabel: 'Nome completo',
-    namePlaceholder: 'Seu nome e sobrenome',
+    nameLabel: 'Nome',
+    lastNameLabel: 'Sobrenome',
+    namePlaceholder: 'Seu nome',
+    lastNamePlaceholder: 'Seu sobrenome',
     presenceLabel: 'Confirmação de presença',
     presenceYes: 'Sim, confirmo',
     presenceNo: 'Não poderei ir',
@@ -227,12 +300,14 @@ export const wedding: WeddingContent = {
     notesPlaceholder: 'Algo que devamos saber?',
     submit: 'Confirmar presença',
     submitting: 'Enviando…',
-    edit: 'Editar resposta',
+    another: 'Confirmar outra pessoa',
     successYes: 'Obrigado por confirmar. Será um dia ainda mais especial com você.',
     successNo: 'Obrigado por avisar. Você continua fazendo parte da nossa história.',
     errors: {
-      name: 'Informe o nome completo.',
+      name: 'Informe o nome.',
+      lastName: 'Informe o sobrenome.',
       presence: 'Confirme se poderá comparecer.',
+      notFound: 'Não encontramos esse nome. Confira se o nome e o sobrenome foram escritos corretamente.',
       submit: 'Não foi possível enviar agora. Tente de novo em instantes.',
     },
   },
@@ -251,7 +326,8 @@ export const wedding: WeddingContent = {
     art: '/images/elementos/simba2.webp',
   },
   closing: {
-    line1: 'Que bom poder viver esse momento ao lado de quem amamos. Obrigado por fazerem parte dele.',
+    line1:
+      'Que bom poder\nviver esse momento\nao lado de quem amamos.\nObrigado por\nfazerem parte dele.',
     line2: 'Estamos muito felizes em compartilhar esse momento com as pessoas que fazem parte da nossa história.',
     art: '/images/elementos/recado.svg',
     artDesktop: '/images/elementos/recado-web.svg',

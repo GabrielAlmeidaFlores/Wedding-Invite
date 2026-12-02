@@ -90,6 +90,7 @@ export function AdminShell({ user, path, toast, onSignOut, children }: AdminShel
                 { href: adminRoutes.wedding, label: 'Informações' },
                 { href: adminRoutes.ceremony, label: 'Cerimônia' },
                 { href: adminRoutes.reception, label: 'Festa' },
+                { href: adminRoutes.hotels, label: 'Hospedagem' },
                 { href: adminRoutes.dress, label: 'O que vestir' },
                 { href: adminRoutes.album, label: 'Álbum' },
               ]}
@@ -109,7 +110,10 @@ export function AdminShell({ user, path, toast, onSignOut, children }: AdminShel
               id="gifts"
               label="Presentes"
               path={path}
-              items={[{ href: adminRoutes.gifts, label: 'Catálogo' }]}
+              items={[
+                { href: adminRoutes.gifts, label: 'Catálogo' },
+                { href: adminRoutes.giftsClaimed, label: 'Escolhidos' },
+              ]}
             />
           ) : null}
           {canManageEvent(user.role) ? (
@@ -144,14 +148,19 @@ export function AdminShell({ user, path, toast, onSignOut, children }: AdminShel
               ))}
             </ol>
           </nav>
-          <div className="admin-user">
-            <div className="admin-user-copy">
-              <strong>{user.name}</strong>
-              <span>{roleLabel(user.role)}</span>
+          <div className="admin-top-actions">
+            <a className="admin-open-site" href="/" target="_blank" rel="noreferrer">
+              Abrir site
+            </a>
+            <div className="admin-user">
+              <div className="admin-user-copy">
+                <strong>{user.name}</strong>
+                <span>{roleLabel(user.role)}</span>
+              </div>
+              <span className="admin-avatar" aria-hidden="true">
+                {user.name.trim().charAt(0).toUpperCase()}
+              </span>
             </div>
-            <span className="admin-avatar" aria-hidden="true">
-              {user.name.trim().charAt(0).toUpperCase()}
-            </span>
           </div>
         </header>
         <div className="admin-content" onClick={close}>

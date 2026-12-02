@@ -4,7 +4,14 @@ import { createBlankGift, listGifts } from '@/lib/backoffice/state';
 import { deleteGift, reorderGift, upsertGift } from '@/lib/backoffice/store';
 import type { Notify } from '@/admin/toast';
 import type { GiftRecord, SessionUser } from '@/lib/backoffice/types';
-import { readImageFile } from '@/admin/read-file';
+import {
+  isHttpUrl,
+  missingFieldsMessage,
+  notifyIfFailed,
+  notifySaved,
+  parseMoney,
+  readChosenImage,
+} from '@/admin/feedback';
 import { useBackofficeStore } from '@/hooks/use-backoffice-store';
 import { Button } from '@/components/Button';
 
@@ -43,17 +50,21 @@ export function GiftsAdminPage({ user, notify }: GiftsAdminPageProps) {
                 <strong>{gift.name || 'Sem nome'}</strong>
                 <p className="admin-muted">
                   {gift.priceCents === null ? 'Sem valor' : formatGiftPrice(gift.priceCents)} ·{' '}
-                  {gift.active ? 'Ativo' : 'Inativo'}
+                  {gift.claimedBy
+                    ? `Escolhido por ${gift.claimedBy}`
+                    : gift.active
+                      ? 'Disponível'
+                      : 'Inativo'}
                 </p>
               </div>
               <div className="admin-actions">
-                <button type="button" className="linkish" onClick={() => reorderGift(user.weddingId, gift.id, -1)} disabled={index === 0}>
+                <button type="button" className="linkish" onClick={() => notifyIfFailed(notify, () => reorderGift(user.weddingId, gift.id, -1))} disabled={index === 0}>
                   Subir
                 </button>
                 <button
                   type="button"
                   className="linkish"
-                  onClick={() => reorderGift(user.weddingId, gift.id, 1)}
+                  onClick={() => notifyIfFailed(notify, () => reorderGift(user.weddingId, gift.id, 1))}
                   disabled={index === gifts.length - 1}
                 >
                   Descer
@@ -62,8 +73,12 @@ export function GiftsAdminPage({ user, notify }: GiftsAdminPageProps) {
                   type="button"
                   className="linkish"
                   onClick={() => {
-                    upsertGift({ ...gift, active: !gift.active });
-                    notify(gift.active ? 'Presente desativado.' : 'Presente ativado.', 'success');
+                    const saved = notifySaved(
+                      notify,
+                      () => upsertGift({ ...gift, active: !gift.active }),
+                      gift.active ? 'Presente desativado.' : 'Presente ativado.',
+                    );
+                    if (!saved) return;
                   }}
                 >
                   {gift.active ? 'Desativar' : 'Ativar'}
@@ -83,11 +98,11 @@ export function GiftsAdminPage({ user, notify }: GiftsAdminPageProps) {
       {editing ? (
         <GiftEditor
           gift={editing}
+          notify={notify}
           onClose={() => setEditing(null)}
           onSave={(next) => {
-            upsertGift(next);
-            setEditing(null);
-            notify('Presente salvo.', 'success');
+            const saved = notifySaved(notify, () => upsertGift(next), 'Presente salvo.');
+            if (saved) setEditing(null);
           }}
         />
       ) : null}
@@ -101,9 +116,8 @@ export function GiftsAdminPage({ user, notify }: GiftsAdminPageProps) {
               <Button
                 type="button"
                 onClick={() => {
-                  deleteGift(pendingDelete.id);
-                  setPendingDelete(null);
-                  notify('Presente excluído.', 'success');
+                  const removed = notifySaved(notify, () => deleteGift(pendingDelete.id), 'Presente excluído.');
+                  if (removed) setPendingDelete(null);
                 }}
               >
                 Excluir
@@ -121,11 +135,12 @@ export function GiftsAdminPage({ user, notify }: GiftsAdminPageProps) {
 
 type GiftEditorProps = {
   gift: GiftRecord;
+  notify: Notify;
   onClose: () => void;
   onSave: (gift: GiftRecord) => void;
 };
 
-function GiftEditor({ gift, onClose, onSave }: GiftEditorProps) {
+function GiftEditor({ gift, notify, onClose, onSave }: GiftEditorProps) {
   const [draft, setDraft] = useState(gift);
   const [price, setPrice] = useState(gift.priceCents === null ? '' : (gift.priceCents / 100).toFixed(2).replace('.', ','));
 
@@ -133,15 +148,29 @@ function GiftEditor({ gift, onClose, onSave }: GiftEditorProps) {
     <div className="admin-overlay">
       <form
         className="admin-modal admin-form"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          const parsed = price.trim() ? Number(price.replace(/\./g, '').replace(',', '.')) : null;
+          if (!draft.name.trim()) {
+            notify(missingFieldsMessage(['o nome do presente']), 'warning');
+            return;
+          }
+          const priceCents = parseMoney(price);
+          if (priceCents === 'invalid') {
+            notify('O valor do presente está inválido. Use algo como 189,00.', 'error');
+            return;
+          }
+          const link = draft.link.trim();
+          if (link && !isHttpUrl(link)) {
+            notify('O link do presente precisa começar com http:// ou https://.', 'error');
+            return;
+          }
           onSave({
             ...draft,
             name: draft.name.trim(),
             description: draft.description.trim(),
-            link: draft.link.trim(),
-            priceCents: parsed === null || Number.isNaN(parsed) ? null : Math.round(parsed * 100),
+            link,
+            priceCents,
           });
         }}
       >
@@ -178,7 +207,7 @@ function GiftEditor({ gift, onClose, onSave }: GiftEditorProps) {
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (!file) return;
-              void readImageFile(file).then((imageUrl) => setDraft((current) => ({ ...current, imageUrl })));
+              void readChosenImage(file, notify, (imageUrl) => setDraft((current) => ({ ...current, imageUrl })));
             }}
           />
         </div>

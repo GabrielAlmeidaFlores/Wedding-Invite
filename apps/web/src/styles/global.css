@@ -12,6 +12,8 @@
   --copper: #b7753e;
   --hero-ink: #f4efe6;
   --font-serif: "Cinzel Decorative", Palatino, "Palatino Linotype", serif;
+  --font-letter: Cinzel, Palatino, "Palatino Linotype", serif;
+  --font-script: "Great Vibes", "Segoe Script", cursive;
   --font-sans: Cairo, "Segoe UI", sans-serif;
   --header-h: 4.25rem;
   --gutter: clamp(1.25rem, 4vw, 2.75rem);
@@ -674,6 +676,58 @@ svg.icon {
   line-height: 1.45;
 }
 
+.gift-claim-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(28, 36, 48, 0.45);
+}
+
+.gift-claim-modal {
+  width: min(100%, 26rem);
+  padding: 1.5rem 1.35rem 1.35rem;
+  border-radius: 1.1rem;
+  background: #f7f8fa;
+  border: 1px solid rgba(2, 52, 91, 0.1);
+  box-shadow: 0 18px 40px rgba(2, 52, 91, 0.18);
+}
+
+.gift-claim-modal h3 {
+  margin: 0 0 0.55rem;
+  color: var(--navy);
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.gift-claim-lede {
+  margin: 0 0 1.15rem;
+  color: var(--muted);
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.gift-claim-fields {
+  display: grid;
+  gap: 0 0.85rem;
+}
+
+@media (min-width: 480px) {
+  .gift-claim-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.gift-claim-actions {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+
 .gift-card-price {
   margin: 0;
   color: var(--navy);
@@ -880,6 +934,116 @@ svg.icon {
   align-items: center;
 }
 
+.visitors-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 2.5rem;
+  padding-top: 0.5rem;
+}
+
+.visitors-cta-btn {
+  background: #b76500;
+  border-color: #b76500;
+  color: #fff;
+}
+
+.visitors-cta-btn:hover {
+  background: #9f5700;
+  border-color: #9f5700;
+}
+
+.visitors-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1rem, env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: rgba(28, 36, 48, 0.45);
+  -webkit-overflow-scrolling: touch;
+}
+
+.visitors-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 28rem);
+  max-height: min(85dvh, 40rem);
+  margin: auto;
+  padding: 1.5rem 1.35rem 1.35rem;
+  border-radius: 1.1rem;
+  background: #f7f8fa;
+  border: 1px solid rgba(2, 52, 91, 0.1);
+  box-shadow: 0 18px 40px rgba(2, 52, 91, 0.18);
+}
+
+.visitors-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.visitors-modal h3 {
+  margin: 0 0 0.55rem;
+  color: var(--navy);
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.visitors-lede {
+  margin: 0 0 1.15rem;
+  color: var(--muted);
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.visitors-hotels {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.visitors-modal > .btn {
+  flex: none;
+  margin-top: 0.25rem;
+}
+
+.visitors-hotel {
+  padding: 0.95rem 1rem;
+  border: 1px solid rgba(2, 52, 91, 0.1);
+  border-radius: 0.85rem;
+  background: #fff;
+}
+
+.visitors-hotel-name {
+  margin: 0;
+  color: var(--navy);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.visitors-hotel-address,
+.visitors-hotel-note {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.visitors-hotel .btn {
+  margin-top: 0.75rem;
+}
+
 .place-label {
   margin: 0;
   color: var(--navy);
@@ -1001,8 +1165,23 @@ svg.icon {
   line-height: 1.35;
 }
 
+.rsvp-success-followup p {
+  margin-bottom: 1.25rem;
+}
+
 .field {
   margin-bottom: 1.35rem;
+}
+
+.rsvp-name {
+  display: grid;
+  gap: 0 1rem;
+}
+
+@media (min-width: 640px) {
+  .rsvp-name {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .field label,
@@ -1315,39 +1494,88 @@ fieldset.has-error .choice {
   z-index: 4;
   left: 50%;
   bottom: 0;
-  width: 11.5rem;
+  width: 8.5rem;
   height: auto;
-  transform: translate(-50%, 42%);
+  transform: translate(-50%, 24%);
   pointer-events: none;
 }
 
 .closing {
+  position: relative;
   display: grid;
+  place-items: center;
+  min-height: 80svh;
+  padding: clamp(2rem, 4.8vw, 3.6rem) var(--gutter);
+  overflow: hidden;
+  background-color: #f0eee6;
+  background-image: url('/images/elementos/bg-ultimasesao.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.closing-letter {
+  position: relative;
+  width: min(100%, 26rem);
+  aspect-ratio: 3 / 4;
+  max-height: min(74svh, 38.4rem);
+  isolation: isolate;
+}
+
+.closing-letter-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 0.2rem;
+}
+
+.closing-letter-body {
+  position: absolute;
+  inset: 14% 13% 16%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  min-height: 78svh;
-  padding-block: var(--section-y);
-  background: var(--navy);
-  color: var(--bg);
-}
-
-.closing-inner {
+  justify-content: center;
   text-align: center;
+  color: var(--navy);
 }
 
-.closing h3 {
+.closing-letter-text {
   margin: 0;
-  color: var(--bg);
-  font-family: var(--font-serif);
-  font-size: clamp(0.85rem, 1.5vw, 1rem);
+  max-width: 24ch;
+  font-family: var(--font-letter);
+  font-size: clamp(0.66rem, 2.12vw, 0.89rem);
   font-weight: 400;
-  line-height: 1.45;
+  letter-spacing: 0.12em;
+  line-height: 1.85;
+  text-transform: uppercase;
   text-wrap: balance;
+  white-space: pre-line;
 }
 
-.closing-note {
-  width: min(100%, 36rem);
-  height: auto;
-  margin: 1.75rem auto 0;
+.closing-letter-signoff {
+  margin: 1.6rem 0 0;
+  font-family: var(--font-letter);
+  font-size: clamp(0.53rem, 1.79vw, 0.63rem);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.closing-letter-names {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-script);
+  font-size: clamp(1.15rem, 4.08vw, 1.57rem);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: var(--navy);
 }
 
 .site-credit {
@@ -1433,20 +1661,44 @@ fieldset.has-error .choice {
     gap: 1.25rem;
   }
 
-  .closing-inner.container-narrow {
-    width: min(52rem, calc(100% - 2 * var(--gutter)));
-  }
-
-  .closing-note {
-    width: min(100%, 48rem);
-  }
-
   .album-simba {
-    width: 16.5rem;
+    width: 12rem;
   }
 
   .dress-simba {
     width: 13.605rem;
+  }
+
+  .closing {
+    min-height: 100svh;
+    padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter);
+  }
+
+  .closing-letter {
+    width: auto;
+    height: min(92svh, 52rem);
+    max-width: min(36rem, calc(100vw - 4rem));
+    max-height: min(92svh, 48rem);
+    aspect-ratio: 3 / 4;
+  }
+
+  .closing-letter-frame {
+    transform: rotate(90deg) scale(calc(4 / 3));
+    transform-origin: center;
+  }
+
+  .closing-letter-text {
+    max-width: none;
+    text-wrap: unset;
+    font-size: clamp(0.78rem, 2.5vw, 1.05rem);
+  }
+
+  .closing-letter-signoff {
+    font-size: clamp(0.62rem, 2.1vw, 0.74rem);
+  }
+
+  .closing-letter-names {
+    font-size: clamp(1.35rem, 4.8vw, 1.85rem);
   }
 
   .hero-envelope {

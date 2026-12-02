@@ -25,7 +25,20 @@ export function findGuestByName(
   guests: readonly GuestRecord[],
   fullName: string,
 ): GuestRecord | undefined {
-  const key = normalizePersonName(fullName);
-  if (!key) return undefined;
-  return guests.find((guest) => normalizePersonName(guestFullName(guest)) === key);
+  const names = splitFullName(fullName);
+  return findPreRegisteredGuest(guests, names.firstName, names.lastName);
+}
+
+export function findPreRegisteredGuest(
+  guests: readonly GuestRecord[],
+  firstName: string,
+  lastName: string,
+): GuestRecord | undefined {
+  const first = normalizePersonName(firstName);
+  const last = normalizePersonName(lastName);
+  if (!first || !last) return undefined;
+  return guests.find(
+    (guest) =>
+      normalizePersonName(guest.firstName) === first && normalizePersonName(guest.lastName) === last,
+  );
 }

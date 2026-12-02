@@ -28,6 +28,7 @@ export function GiftsPage() {
               title={gifts.title}
               lede={gifts.text}
               ornament="flower"
+              ornamentSrc={wedding.giftsFlowerUrl}
             />
             <GiftCatalog />
           </div>

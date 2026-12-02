@@ -36,6 +36,9 @@ export function buildWeddingAlerts(
 
   if (!wedding.bride.trim() || !wedding.groom.trim()) missing.push('nomes dos noivos');
   if (!wedding.dateTimeIso.trim()) missing.push('data do casamento');
+  if (!wedding.message.trim()) missing.push('mensagem do casal');
+  if (!wedding.closingLine.trim()) missing.push('frase do rodapé');
+  if (!wedding.dressName.trim() || !wedding.dressText.trim()) missing.push('traje');
   if (!wedding.ceremony.name.trim() || !wedding.ceremony.address.trim()) missing.push('local da cerimônia');
   if (!wedding.reception.name.trim() || !wedding.reception.address.trim()) missing.push('local da festa');
 

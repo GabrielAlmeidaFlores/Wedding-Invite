@@ -6,7 +6,8 @@ import { SectionHeading } from '@/components/SectionHeading';
 
 export function GiftsSection() {
   const ref = useReveal<HTMLElement>();
-  const { gifts } = useWeddingSite();
+  const site = useWeddingSite();
+  const { gifts } = site;
 
   return (
     <section className="section section-gifts" id="presentes" aria-labelledby="presentes-title" ref={ref}>
@@ -18,6 +19,7 @@ export function GiftsSection() {
           title={gifts.title}
           lede={gifts.text}
           ornament="flower"
+          ornamentSrc={site.giftsFlowerUrl}
         />
       </div>
       <div className="container gifts-catalog-wrap">

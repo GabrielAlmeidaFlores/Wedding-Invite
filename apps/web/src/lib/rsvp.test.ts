@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { hasRsvpErrors, toRsvpPayload, validateRsvp, type RsvpDraft } from '@/lib/rsvp';
 
 const valid: RsvpDraft = {
-  fullName: 'Ana Souza',
+  firstName: 'Ana',
+  lastName: 'Souza',
   presence: 'yes',
   notes: '  mesa perto da família  ',
 };
@@ -12,9 +13,10 @@ describe('validateRsvp', () => {
     expect(hasRsvpErrors(validateRsvp(valid))).toBe(false);
   });
 
-  it('should require the full name and the presence answer', () => {
-    expect(validateRsvp({ ...valid, fullName: 'A', presence: '' })).toEqual({
-      fullName: true,
+  it('should require the first name, the last name and the presence answer', () => {
+    expect(validateRsvp({ ...valid, firstName: ' ', lastName: '', presence: '' })).toEqual({
+      firstName: true,
+      lastName: true,
       presence: true,
     });
   });
@@ -27,13 +29,14 @@ describe('validateRsvp', () => {
 describe('toRsvpPayload', () => {
   it('should trim the name and the notes', () => {
     expect(toRsvpPayload({ ...valid, presence: 'no' })).toEqual({
-      fullName: 'Ana Souza',
+      firstName: 'Ana',
+      lastName: 'Souza',
       presence: 'no',
       notes: 'mesa perto da família',
     });
   });
 
   it('should return null when the draft is invalid', () => {
-    expect(toRsvpPayload({ ...valid, fullName: ' ' })).toBeNull();
+    expect(toRsvpPayload({ ...valid, firstName: ' ' })).toBeNull();
   });
 });

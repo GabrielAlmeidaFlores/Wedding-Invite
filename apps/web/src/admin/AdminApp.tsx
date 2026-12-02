@@ -7,9 +7,11 @@ import { ConfirmationsPage } from '@/admin/pages/ConfirmationsPage';
 import { AlbumPage } from '@/admin/pages/AlbumPage';
 import { DashboardPage } from '@/admin/pages/DashboardPage';
 import { DressPage } from '@/admin/pages/DressPage';
+import { ClaimedGiftsPage } from '@/admin/pages/ClaimedGiftsPage';
 import { GiftsAdminPage } from '@/admin/pages/GiftsAdminPage';
 import { GuestsPage } from '@/admin/pages/GuestsPage';
 import { LoginPage } from '@/admin/pages/LoginPage';
+import { HotelsPage } from '@/admin/pages/HotelsPage';
 import { PlacePage } from '@/admin/pages/PlacePage';
 import { SettingsPage } from '@/admin/pages/SettingsPage';
 import { WeddingInfoPage } from '@/admin/pages/WeddingInfoPage';
@@ -62,10 +64,19 @@ export function AdminApp() {
 
   useEffect(() => {
     if (!user) return;
-    if (!canManageEvent(user.role) && (path === adminRoutes.wedding || path === adminRoutes.ceremony || path === adminRoutes.reception || path === adminRoutes.dress || path === adminRoutes.album || path === adminRoutes.settings)) {
+    if (
+      !canManageEvent(user.role) &&
+      (path === adminRoutes.wedding ||
+        path === adminRoutes.ceremony ||
+        path === adminRoutes.reception ||
+        path === adminRoutes.hotels ||
+        path === adminRoutes.dress ||
+        path === adminRoutes.album ||
+        path === adminRoutes.settings)
+    ) {
       navigateTo(adminRoutes.dashboard);
     }
-    if (!canManageGifts(user.role) && path === adminRoutes.gifts) {
+    if (!canManageGifts(user.role) && (path === adminRoutes.gifts || path === adminRoutes.giftsClaimed)) {
       navigateTo(adminRoutes.dashboard);
     }
   }, [path, user]);
@@ -73,13 +84,19 @@ export function AdminApp() {
   const page = useMemo(() => {
     if (!user) return null;
     if (path === adminRoutes.wedding) return <WeddingInfoPage user={user} notify={notify} />;
-    if (path === adminRoutes.ceremony) return <PlacePage kind="ceremony" user={user} notify={notify} />;
-    if (path === adminRoutes.reception) return <PlacePage kind="reception" user={user} notify={notify} />;
+    if (path === adminRoutes.ceremony) {
+      return <PlacePage key="ceremony" kind="ceremony" user={user} notify={notify} />;
+    }
+    if (path === adminRoutes.reception) {
+      return <PlacePage key="reception" kind="reception" user={user} notify={notify} />;
+    }
+    if (path === adminRoutes.hotels) return <HotelsPage user={user} notify={notify} />;
     if (path === adminRoutes.dress) return <DressPage user={user} notify={notify} />;
     if (path === adminRoutes.album) return <AlbumPage user={user} notify={notify} />;
     if (path === adminRoutes.guests) return <GuestsPage user={user} notify={notify} />;
     if (path === adminRoutes.confirmations) return <ConfirmationsPage user={user} />;
     if (path === adminRoutes.gifts) return <GiftsAdminPage user={user} notify={notify} />;
+    if (path === adminRoutes.giftsClaimed) return <ClaimedGiftsPage user={user} notify={notify} />;
     if (path === adminRoutes.settings) return <SettingsPage user={user} notify={notify} />;
     return <DashboardPage user={user} />;
   }, [notify, path, user]);

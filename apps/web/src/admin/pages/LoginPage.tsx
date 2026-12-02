@@ -14,9 +14,21 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!email.trim() && !password) {
+      setError('Informe o e-mail e a senha.');
+      return;
+    }
+    if (!email.trim()) {
+      setError('Informe o e-mail.');
+      return;
+    }
+    if (!password) {
+      setError('Informe a senha.');
+      return;
+    }
     const user = authenticate(email, password);
     if (!user) {
-      setError('E-mail ou senha inválidos.');
+      setError('E-mail ou senha inválidos. Confira os dados e tente de novo.');
       return;
     }
     onSignedIn(user);
@@ -24,7 +36,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
 
   return (
     <div className="admin-login">
-      <form className="admin-login-card" onSubmit={onSubmit}>
+      <form className="admin-login-card" noValidate onSubmit={onSubmit}>
         <img className="admin-login-logo" src="/images/elementos/logo-enlace.svg" alt="Enlace" />
         <p>Entre para cuidar do casamento, dos convidados e das confirmações.</p>
         <div className="admin-form" style={{ marginTop: '1.4rem' }}>

@@ -3,8 +3,9 @@ import { canManageGuests } from '@/lib/backoffice/permissions';
 import { formatDateTime } from '@/lib/backoffice/dates';
 import { guestFullName } from '@/lib/backoffice/names';
 import { createBlankGuest, filterGuests, listGuests } from '@/lib/backoffice/state';
-import { deleteGuest, upsertGuest } from '@/lib/backoffice/store';
+import { missingFieldsMessage, notifySaved } from '@/admin/feedback';
 import type { Notify } from '@/admin/toast';
+import { deleteGuest, upsertGuest } from '@/lib/backoffice/store';
 import type { ConfirmationStatus, GuestFilter, GuestRecord, SessionUser } from '@/lib/backoffice/types';
 import { StatusBadge } from '@/admin/components/StatusBadge';
 import { useBackofficeStore } from '@/hooks/use-backoffice-store';
@@ -141,11 +142,11 @@ export function GuestsPage({ user, notify }: GuestsPageProps) {
       {editing ? (
         <GuestEditor
           guest={editing}
+          notify={notify}
           onClose={() => setEditing(null)}
           onSave={(next) => {
-            upsertGuest(next);
-            setEditing(null);
-            notify('Convidado salvo.', 'success');
+            const saved = notifySaved(notify, () => upsertGuest(next), 'Convidado salvo.');
+            if (saved) setEditing(null);
           }}
         />
       ) : null}
@@ -161,9 +162,8 @@ export function GuestsPage({ user, notify }: GuestsPageProps) {
               <Button
                 type="button"
                 onClick={() => {
-                  deleteGuest(pendingDelete.id);
-                  setPendingDelete(null);
-                  notify('Convidado excluído.', 'success');
+                  const removed = notifySaved(notify, () => deleteGuest(pendingDelete.id), 'Convidado excluído.');
+                  if (removed) setPendingDelete(null);
                 }}
               >
                 Excluir
@@ -181,19 +181,29 @@ export function GuestsPage({ user, notify }: GuestsPageProps) {
 
 type GuestEditorProps = {
   guest: GuestRecord;
+  notify: Notify;
   onClose: () => void;
   onSave: (guest: GuestRecord) => void;
 };
 
-function GuestEditor({ guest, onClose, onSave }: GuestEditorProps) {
+function GuestEditor({ guest, notify, onClose, onSave }: GuestEditorProps) {
   const [draft, setDraft] = useState(guest);
 
   return (
     <div className="admin-overlay">
       <form
         className="admin-modal admin-form"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          const missing = [
+            !draft.firstName.trim() ? 'o nome' : '',
+            !draft.lastName.trim() ? 'o sobrenome' : '',
+          ].filter((label) => label.length > 0);
+          if (missing.length > 0) {
+            notify(missingFieldsMessage(missing), 'warning');
+            return;
+          }
           onSave({
             ...draft,
             firstName: draft.firstName.trim(),

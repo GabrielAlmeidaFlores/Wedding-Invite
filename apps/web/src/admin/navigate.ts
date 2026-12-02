@@ -14,11 +14,13 @@ export const adminRoutes = {
   wedding: '/admin/casamento',
   ceremony: '/admin/casamento/cerimonia',
   reception: '/admin/casamento/festa',
+  hotels: '/admin/casamento/hospedagem',
   dress: '/admin/casamento/traje',
   album: '/admin/casamento/album',
   guests: '/admin/convidados',
   confirmations: '/admin/convidados/confirmacoes',
   gifts: '/admin/presentes',
+  giftsClaimed: '/admin/presentes/escolhidos',
   settings: '/admin/configuracoes',
 } as const;
 
@@ -41,6 +43,10 @@ const trails: Record<string, readonly Breadcrumb[]> = {
     { label: 'Casamento', href: adminRoutes.wedding },
     { label: 'Festa' },
   ],
+  [adminRoutes.hotels]: [
+    { label: 'Casamento', href: adminRoutes.wedding },
+    { label: 'Hospedagem' },
+  ],
   [adminRoutes.dress]: [
     { label: 'Casamento', href: adminRoutes.wedding },
     { label: 'O que vestir' },
@@ -60,6 +66,10 @@ const trails: Record<string, readonly Breadcrumb[]> = {
   [adminRoutes.gifts]: [
     { label: 'Presentes', href: adminRoutes.gifts },
     { label: 'Catálogo' },
+  ],
+  [adminRoutes.giftsClaimed]: [
+    { label: 'Presentes', href: adminRoutes.gifts },
+    { label: 'Escolhidos' },
   ],
   [adminRoutes.settings]: [
     { label: 'Sistema', href: adminRoutes.settings },

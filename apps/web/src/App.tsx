@@ -12,6 +12,7 @@ import { HeroSection } from '@/sections/HeroSection';
 import { RsvpSection } from '@/sections/RsvpSection';
 import { WeddingSection } from '@/sections/WeddingSection';
 import { useWeddingSite } from '@/hooks/use-wedding-site';
+import { accentTheme } from '@/lib/accent-color';
 
 function InvitePage() {
   return (
@@ -36,6 +37,18 @@ function PublicTitle() {
   useEffect(() => {
     document.title = site.siteTitle;
   }, [site.siteTitle]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const theme = accentTheme(site.primaryColor);
+    root.style.setProperty('--navy', theme.color);
+    root.style.setProperty('--navy-hover', theme.hover);
+    root.style.setProperty('--navy-soft', theme.soft);
+    return () => {
+      root.style.removeProperty('--navy');
+      root.style.removeProperty('--navy-hover');
+      root.style.removeProperty('--navy-soft');
+    };
+  }, [site.primaryColor]);
   return null;
 }
 

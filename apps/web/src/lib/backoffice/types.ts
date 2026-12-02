@@ -11,12 +11,21 @@ export type WeddingPlaceConfig = {
   mapUrl: string;
 };
 
+export type HotelSuggestion = {
+  id: string;
+  name: string;
+  address: string;
+  mapUrl: string;
+  note: string;
+};
+
 export type WeddingRecord = {
   id: string;
   slug: string;
   bride: string;
   groom: string;
   siteTitle: string;
+  primaryColor: string;
   dateTimeIso: string;
   photoUrl: string;
   message: string;
@@ -30,10 +39,14 @@ export type WeddingRecord = {
   dressArtAlign: DressArtSide;
   albumArtUrl: string;
   logoUrl: string;
+  giftsFlowerUrl: string;
+  albumFlowerUrl: string;
   envelopeUrl: string;
   envelopeMobileUrl: string;
   ceremony: WeddingPlaceConfig;
   reception: WeddingPlaceConfig;
+  visitorsIntro: string;
+  hotels: HotelSuggestion[];
   rsvpDeadline: string | null;
   updatedAt: string;
 };
@@ -48,6 +61,8 @@ export type GiftRecord = {
   link: string;
   active: boolean;
   sortOrder: number;
+  claimedBy: string | null;
+  claimedAt: string | null;
 };
 
 export type GuestRecord = {
@@ -93,7 +108,8 @@ export type BackofficeState = {
 };
 
 export type PublicRsvpInput = {
-  fullName: string;
+  firstName: string;
+  lastName: string;
   presence: 'yes' | 'no';
   notes: string;
 };

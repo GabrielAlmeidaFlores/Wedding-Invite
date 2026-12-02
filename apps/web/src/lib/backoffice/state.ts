@@ -1,12 +1,14 @@
 import { wedding } from '@/data/wedding';
+import { normalizeHex } from '@/lib/accent-color';
 import { createId } from '@/lib/backoffice/ids';
-import { findGuestByName, splitFullName } from '@/lib/backoffice/names';
+import { findPreRegisteredGuest } from '@/lib/backoffice/names';
 import type {
   BackofficeState,
   GiftRecord,
   GuestFilter,
   GuestRecord,
   DressArtSide,
+  HotelSuggestion,
   PublicRsvpInput,
   WeddingRecord,
 } from '@/lib/backoffice/types';
@@ -16,7 +18,9 @@ function byWedding<T extends { weddingId: string }>(items: readonly T[], wedding
 }
 
 const PREVIOUS_COVER = '/images/fotos/capa/bg-foto-principal.webp';
+const PREVIOUS_DRESS_ART = '/images/elementos/simba1.webp';
 const LEGACY_QUOTE = 'Entre todas as coisas deste mundo, o amor fez de nós um só coração.';
+export const MAX_HOTELS = 6;
 
 function dressArtSide(value: string | undefined): DressArtSide {
   if (value === 'left' || value === 'center' || value === 'right') return value;
@@ -27,6 +31,33 @@ function coupleMessage(message: string): string {
   const text = message.trim();
   if (text === wedding.phrase || text === LEGACY_QUOTE) return wedding.wedding.quote;
   return message;
+}
+
+function isHotelSuggestion(value: unknown): value is HotelSuggestion {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Partial<HotelSuggestion>;
+  return (
+    typeof item.id === 'string' &&
+    typeof item.name === 'string' &&
+    typeof item.address === 'string' &&
+    typeof item.mapUrl === 'string' &&
+    typeof item.note === 'string'
+  );
+}
+
+export function normalizeHotels(value: unknown): HotelSuggestion[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isHotelSuggestion).slice(0, MAX_HOTELS);
+}
+
+export function createBlankHotel(): HotelSuggestion {
+  return {
+    id: createId('hotel'),
+    name: '',
+    address: '',
+    mapUrl: '',
+    note: '',
+  };
 }
 
 export function alignSiteContent(state: BackofficeState): BackofficeState {
@@ -47,17 +78,44 @@ export function alignSiteContent(state: BackofficeState): BackofficeState {
       dressArtAlign?: string;
       albumArtUrl?: string;
       logoUrl?: string;
+      giftsFlowerUrl?: string;
+      albumFlowerUrl?: string;
       envelopeUrl?: string;
       envelopeMobileUrl?: string;
+      primaryColor?: string;
+      visitorsIntro?: string;
+      hotels?: unknown;
     };
+    const primaryColor = normalizeHex(stored.primaryColor ?? '') ?? wedding.primaryColor;
     const dressName = stored.dressName?.trim() || wedding.dressCode.name;
     const dressText = stored.dressText?.trim() || wedding.dressCode.description.join('\n\n');
-    const dressArtUrl = stored.dressArtUrl?.trim() || wedding.dressCode.art;
+    const dressArtUrl =
+      !stored.dressArtUrl?.trim() || stored.dressArtUrl === PREVIOUS_DRESS_ART
+        ? wedding.dressCode.art
+        : stored.dressArtUrl;
     const dressArtAlign = dressArtSide(stored.dressArtAlign);
     const albumArtUrl = stored.albumArtUrl?.trim() || wedding.album.art;
     const logoUrl = stored.logoUrl?.trim() || wedding.logoUrl;
+    const giftsFlowerUrl = stored.giftsFlowerUrl?.trim() || wedding.giftsFlowerUrl;
+    const albumFlowerUrl = stored.albumFlowerUrl?.trim() || wedding.albumFlowerUrl;
     const envelopeUrl = stored.envelopeUrl?.trim() || wedding.hero.envelope;
     const envelopeMobileUrl = stored.envelopeMobileUrl?.trim() || wedding.hero.envelopeMobile;
+    const visitorsIntro = stored.visitorsIntro?.trim() || wedding.wedding.visitorsLede;
+    const hotels = Array.isArray(stored.hotels) ? normalizeHotels(stored.hotels) : [...wedding.wedding.hotels];
+    const hotelsUnchanged =
+      Array.isArray(item.hotels) &&
+      item.hotels.length === hotels.length &&
+      item.hotels.every((hotel, index) => {
+        const next = hotels[index];
+        return (
+          next !== undefined &&
+          hotel.id === next.id &&
+          hotel.name === next.name &&
+          hotel.address === next.address &&
+          hotel.mapUrl === next.mapUrl &&
+          hotel.note === next.note
+        );
+      });
     if (
       message === item.message &&
       photoUrl === item.photoUrl &&
@@ -72,8 +130,13 @@ export function alignSiteContent(state: BackofficeState): BackofficeState {
       dressArtAlign === item.dressArtAlign &&
       albumArtUrl === item.albumArtUrl &&
       logoUrl === item.logoUrl &&
+      giftsFlowerUrl === item.giftsFlowerUrl &&
+      albumFlowerUrl === item.albumFlowerUrl &&
       envelopeUrl === item.envelopeUrl &&
-      envelopeMobileUrl === item.envelopeMobileUrl
+      envelopeMobileUrl === item.envelopeMobileUrl &&
+      primaryColor === item.primaryColor &&
+      visitorsIntro === item.visitorsIntro &&
+      hotelsUnchanged
     ) {
       return item;
     }
@@ -93,8 +156,13 @@ export function alignSiteContent(state: BackofficeState): BackofficeState {
       dressArtAlign,
       albumArtUrl,
       logoUrl,
+      giftsFlowerUrl,
+      albumFlowerUrl,
       envelopeUrl,
       envelopeMobileUrl,
+      primaryColor,
+      visitorsIntro,
+      hotels,
     };
   });
   let guestsChanged = false;
@@ -123,11 +191,21 @@ export function alignSiteContent(state: BackofficeState): BackofficeState {
     } = legacy;
     return rest;
   });
-  if (!changed && !guestsChanged) return state;
+  let giftsChanged = false;
+  const gifts = state.gifts.map((gift) => {
+    const stored = gift as GiftRecord & { claimedBy?: string | null; claimedAt?: string | null };
+    const claimedBy = stored.claimedBy?.trim() || null;
+    const claimedAt = stored.claimedAt?.trim() || null;
+    if (claimedBy === gift.claimedBy && claimedAt === gift.claimedAt) return gift;
+    giftsChanged = true;
+    return { ...gift, claimedBy, claimedAt };
+  });
+  if (!changed && !guestsChanged && !giftsChanged) return state;
   return {
     ...state,
     weddings: changed ? weddings : state.weddings,
     guests: guestsChanged ? guests : state.guests,
+    gifts: giftsChanged ? gifts : state.gifts,
   };
 }
 
@@ -153,6 +231,40 @@ export function listGifts(state: BackofficeState, weddingId: string): GiftRecord
 
 export function listActiveGifts(state: BackofficeState, weddingId: string): GiftRecord[] {
   return listGifts(state, weddingId).filter((gift) => gift.active);
+}
+
+export function listClaimedGifts(state: BackofficeState, weddingId: string): GiftRecord[] {
+  return listGifts(state, weddingId)
+    .filter((gift) => Boolean(gift.claimedBy))
+    .slice()
+    .sort((a, b) => (b.claimedAt ?? '').localeCompare(a.claimedAt ?? ''));
+}
+
+export function claimGift(
+  state: BackofficeState,
+  giftId: string,
+  claimedBy: string,
+  nowIso: string,
+): BackofficeState | null {
+  const gift = state.gifts.find((item) => item.id === giftId);
+  if (!gift || !gift.active || gift.claimedBy) return null;
+  const name = claimedBy.trim().replace(/\s+/g, ' ');
+  if (!name) return null;
+  return saveGift(state, {
+    ...gift,
+    claimedBy: name,
+    claimedAt: nowIso,
+  });
+}
+
+export function releaseGift(state: BackofficeState, giftId: string): BackofficeState {
+  const gift = state.gifts.find((item) => item.id === giftId);
+  if (!gift || !gift.claimedBy) return state;
+  return saveGift(state, {
+    ...gift,
+    claimedBy: null,
+    claimedAt: null,
+  });
 }
 
 export function listGuests(state: BackofficeState, weddingId: string): GuestRecord[] {
@@ -251,29 +363,14 @@ export function applyPublicRsvp(
   nowIso: string,
 ): BackofficeState {
   const guests = listGuests(state, weddingId);
-  const existing = findGuestByName(guests, input.fullName);
-  const names = splitFullName(input.fullName);
-  const status = input.presence === 'yes' ? 'confirmed' : 'declined';
-  const notes = input.notes.trim();
-
-  if (existing) {
-    return saveGuest(state, {
-      ...existing,
-      status,
-      confirmedAt: nowIso,
-      notes,
-    });
-  }
+  const existing = findPreRegisteredGuest(guests, input.firstName, input.lastName);
+  if (!existing) return state;
 
   return saveGuest(state, {
-    id: createId('guest'),
-    weddingId,
-    firstName: names.firstName,
-    lastName: names.lastName,
-    family: '',
-    status,
+    ...existing,
+    status: input.presence === 'yes' ? 'confirmed' : 'declined',
     confirmedAt: nowIso,
-    notes,
+    notes: input.notes.trim(),
   });
 }
 
@@ -288,6 +385,8 @@ export function createBlankGift(weddingId: string, sortOrder: number): GiftRecor
     link: '',
     active: true,
     sortOrder,
+    claimedBy: null,
+    claimedAt: null,
   };
 }
 

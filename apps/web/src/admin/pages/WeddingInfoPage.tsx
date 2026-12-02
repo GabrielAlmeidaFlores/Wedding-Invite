@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { envelopeArt } from '@/data/wedding';
+import { normalizeHex } from '@/lib/accent-color';
 import { combineDateTime, formatClockLabel, splitDateTime } from '@/lib/backoffice/dates';
 import { getWedding } from '@/lib/backoffice/state';
 import { patchWedding } from '@/lib/backoffice/store';
 import type { Notify } from '@/admin/toast';
 import type { SessionUser } from '@/lib/backoffice/types';
-import { readImageFile } from '@/admin/read-file';
+import { readChosenImage, missingFieldsMessage, notifySaved } from '@/admin/feedback';
 import { useBackofficeStore } from '@/hooks/use-backoffice-store';
 import { Button } from '@/components/Button';
 
@@ -33,6 +34,8 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
   const [closingLine, setClosingLine] = useState(wedding?.closingLine ?? '');
   const [closingArtUrl, setClosingArtUrl] = useState(wedding?.closingArtUrl ?? '');
   const [closingArtDesktopUrl, setClosingArtDesktopUrl] = useState(wedding?.closingArtDesktopUrl ?? '');
+  const [primaryColor, setPrimaryColor] = useState(wedding?.primaryColor ?? '#02345b');
+  const [rsvpDeadline, setRsvpDeadline] = useState(wedding?.rsvpDeadline ?? '');
   const [tab, setTab] = useState<InfoTab>('settings');
   const [saving, setSaving] = useState(false);
 
@@ -40,29 +43,59 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!siteTitle.trim() || !bride.trim() || !groom.trim() || !date || !time) {
+    const missingSettings = [
+      !siteTitle.trim() ? 'o título da aba' : '',
+      !bride.trim() ? 'o nome da noiva' : '',
+      !groom.trim() ? 'o nome do noivo' : '',
+      !date ? 'a data' : '',
+      !time ? 'o horário' : '',
+    ].filter((label) => label.length > 0);
+    if (missingSettings.length > 0) {
       setTab('settings');
-      notify('Preencha as configurações do casamento.', 'warning');
+      notify(missingFieldsMessage(missingSettings), 'warning');
+      return;
+    }
+    if (!closingLine.trim()) {
+      setTab('appearance');
+      notify('Preencha a frase do rodapé.', 'warning');
+      return;
+    }
+    const color = normalizeHex(primaryColor);
+    if (!color) {
+      setTab('appearance');
+      notify('A cor principal precisa ser um código como #02345b.', 'error');
+      return;
+    }
+    if (rsvpDeadline && Number.isNaN(Date.parse(`${rsvpDeadline}T12:00:00`))) {
+      setTab('settings');
+      notify('A data limite está inválida. Escolha uma data no calendário.', 'error');
       return;
     }
     setSaving(true);
-    patchWedding(user.weddingId, {
-      siteTitle: siteTitle.trim(),
-      bride: bride.trim(),
-      groom: groom.trim(),
-      dateTimeIso: combineDateTime(date, time),
-      ceremony: { ...wedding.ceremony, timeLabel: formatClockLabel(time) },
-      message: message.trim(),
-      photoUrl,
-      logoUrl,
-      envelopeUrl,
-      envelopeMobileUrl,
-      closingLine: closingLine.trim(),
-      closingArtUrl,
-      closingArtDesktopUrl,
-    });
+    const saved = notifySaved(
+      notify,
+      () =>
+        patchWedding(user.weddingId, {
+          siteTitle: siteTitle.trim(),
+          bride: bride.trim(),
+          groom: groom.trim(),
+          dateTimeIso: combineDateTime(date, time),
+          ceremony: { ...wedding.ceremony, timeLabel: formatClockLabel(time) },
+          rsvpDeadline: rsvpDeadline.trim() || null,
+          message: message.trim(),
+          photoUrl,
+          logoUrl,
+          envelopeUrl,
+          envelopeMobileUrl,
+          closingLine: closingLine.trim(),
+          closingArtUrl,
+          closingArtDesktopUrl,
+          primaryColor: color,
+        }),
+      'Informações do casamento salvas.',
+    );
     setSaving(false);
-    notify('Informações do casamento salvas.', 'success');
+    if (!saved) return;
   };
 
   return (
@@ -77,7 +110,7 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
           Personalização
         </button>
       </div>
-      <form className="admin-panel admin-form" onSubmit={onSubmit}>
+      <form className="admin-panel admin-form" noValidate onSubmit={onSubmit}>
         <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden={tab !== 'settings'} className="admin-tab-panel">
         <div className="admin-field">
           <label htmlFor="site-title">Título da aba do site</label>
@@ -108,8 +141,38 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
             <input id="wedding-time" type="time" value={time} onChange={(event) => setTime(event.target.value)} required />
           </div>
         </div>
+        <div className="admin-field">
+          <label htmlFor="rsvp-deadline">Data limite para confirmação</label>
+          <input
+            id="rsvp-deadline"
+            type="date"
+            value={rsvpDeadline}
+            onChange={(event) => setRsvpDeadline(event.target.value)}
+          />
+          <p className="admin-muted">Vale para o site público e para os alertas do dashboard.</p>
+        </div>
         </div>
         <div role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance" hidden={tab !== 'appearance'} className="admin-tab-panel">
+        <div className="admin-field">
+          <label htmlFor="primary-color">Cor principal</label>
+          <div className="admin-color">
+            <input
+              id="primary-color"
+              type="color"
+              value={normalizeHex(primaryColor) ?? '#02345b'}
+              onChange={(event) => setPrimaryColor(event.target.value)}
+            />
+            <input
+              id="primary-color-hex"
+              type="text"
+              value={primaryColor}
+              spellCheck={false}
+              aria-label="Código da cor principal"
+              onChange={(event) => setPrimaryColor(event.target.value)}
+            />
+          </div>
+          <p className="admin-muted">Botões, títulos e detalhes do site usam essa cor.</p>
+        </div>
         <div className="admin-field">
           <label htmlFor="message">Mensagem do casal</label>
           <textarea id="message" rows={4} value={message} onChange={(event) => setMessage(event.target.value)} />
@@ -127,7 +190,7 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;
-                  void readImageFile(file).then(setLogoUrl);
+                  void readChosenImage(file, notify, setLogoUrl);
                 }}
               />
             </div>
@@ -150,7 +213,7 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
-                    void readImageFile(file).then(setEnvelopeMobileUrl);
+                    void readChosenImage(file, notify, setEnvelopeMobileUrl);
                   }}
                 />
               </div>
@@ -169,7 +232,7 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
-                    void readImageFile(file).then(setEnvelopeUrl);
+                    void readChosenImage(file, notify, setEnvelopeUrl);
                   }}
                 />
               </div>
@@ -186,7 +249,7 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (!file) return;
-              void readImageFile(file).then(setPhotoUrl);
+              void readChosenImage(file, notify, setPhotoUrl);
             }}
           />
         </div>
@@ -214,7 +277,7 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
-                    void readImageFile(file).then(setClosingArtUrl);
+                    void readChosenImage(file, notify, setClosingArtUrl);
                   }}
                 />
               </div>
@@ -232,7 +295,7 @@ export function WeddingInfoPage({ user, notify }: WeddingInfoPageProps) {
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
-                    void readImageFile(file).then(setClosingArtDesktopUrl);
+                    void readChosenImage(file, notify, setClosingArtDesktopUrl);
                   }}
                 />
               </div>

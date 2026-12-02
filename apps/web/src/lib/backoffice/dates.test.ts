@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wedding } from '@/data/wedding';
-import { formatClockLabel } from '@/lib/backoffice/dates';
+import { formatClockLabel, parseClockLabel } from '@/lib/backoffice/dates';
 import { mergePublicContent } from '@/lib/backoffice/public-content';
 import { createSeedState } from '@/lib/backoffice/seed';
 import type { GiftRecord } from '@/lib/backoffice/types';
@@ -13,6 +13,22 @@ describe('formatClockLabel', () => {
 
   it('should keep the minutes when the hour is not exact', () => {
     expect(formatClockLabel('18:30')).toBe('às 18h30');
+  });
+});
+
+describe('parseClockLabel', () => {
+  it('should read labels written for the public site', () => {
+    expect(parseClockLabel('às 16h')).toBe('16:00');
+    expect(parseClockLabel('às 18h30')).toBe('18:30');
+    expect(parseClockLabel('às 9h')).toBe('09:00');
+  });
+
+  it('should accept a plain clock value', () => {
+    expect(parseClockLabel('17:45')).toBe('17:45');
+  });
+
+  it('should ignore free-text schedules', () => {
+    expect(parseClockLabel('Logo após a cerimônia')).toBe('');
   });
 });
 
@@ -31,6 +47,45 @@ describe('mergePublicContent', () => {
     );
     expect(content.places[0]?.when).toBe('às 18h30');
     expect(content.dateTimeIso).toBe('2028-05-20T18:30:00');
+  });
+
+  it('should publish hotels written in the backoffice', () => {
+    const record = createSeedState().weddings[0];
+    if (!record) throw new Error('missing wedding');
+    const content = mergePublicContent(
+      wedding,
+      {
+        ...record,
+        visitorsIntro: 'Opções perto da festa.',
+        hotels: [
+          {
+            id: 'hotel-1',
+            name: 'Pousada Serra',
+            address: 'Centro, Itaberá - SP',
+            mapUrl: 'https://maps.google.com/?q=pousada',
+            note: 'A 15 minutos da igreja',
+          },
+          {
+            id: 'hotel-empty',
+            name: '   ',
+            address: 'Ignorado',
+            mapUrl: '',
+            note: '',
+          },
+        ],
+      },
+      [],
+    );
+    expect(content.wedding.visitorsLede).toBe('Opções perto da festa.');
+    expect(content.wedding.hotels).toEqual([
+      {
+        id: 'hotel-1',
+        name: 'Pousada Serra',
+        address: 'Centro, Itaberá - SP',
+        mapUrl: 'https://maps.google.com/?q=pousada',
+        note: 'A 15 minutos da igreja',
+      },
+    ]);
   });
 
   it('should publish the dress code written in the backoffice', () => {
@@ -74,6 +129,13 @@ describe('mergePublicContent', () => {
     expect(content.logoUrl).toBe('/images/elementos/logo-enlace.svg');
   });
 
+  it('should publish the primary color written in the backoffice', () => {
+    const record = createSeedState().weddings[0];
+    if (!record) throw new Error('missing wedding');
+    const content = mergePublicContent(wedding, { ...record, primaryColor: '#C45C26' }, []);
+    expect(content.primaryColor).toBe('#c45c26');
+  });
+
   it('should publish the envelope art written in the backoffice', () => {
     const record = createSeedState().weddings[0];
     if (!record) throw new Error('missing wedding');
@@ -104,6 +166,8 @@ describe('mergePublicContent', () => {
         link: '  ',
         active: true,
         sortOrder: 0,
+        claimedBy: null,
+        claimedAt: null,
       },
       {
         id: 'oculto',
@@ -115,6 +179,21 @@ describe('mergePublicContent', () => {
         link: '',
         active: false,
         sortOrder: 1,
+        claimedBy: null,
+        claimedAt: null,
+      },
+      {
+        id: 'escolhido',
+        weddingId: record.id,
+        name: 'Escolhido',
+        description: '',
+        imageUrl: '',
+        priceCents: 800,
+        link: '',
+        active: true,
+        sortOrder: 1,
+        claimedBy: 'Ana Souza',
+        claimedAt: '2026-09-23T15:00:00',
       },
       {
         id: 'cafeteira',
@@ -126,6 +205,8 @@ describe('mergePublicContent', () => {
         link: 'https://loja.test/c',
         active: true,
         sortOrder: 2,
+        claimedBy: null,
+        claimedAt: null,
       },
     ];
     const content = mergePublicContent(wedding, record, gifts);

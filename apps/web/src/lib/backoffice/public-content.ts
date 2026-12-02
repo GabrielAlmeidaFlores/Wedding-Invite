@@ -1,10 +1,11 @@
+import { normalizeHex } from '@/lib/accent-color';
 import { formatClockLabel, formatWeddingDate, splitDateTime } from '@/lib/backoffice/dates';
 import type { GiftRecord, WeddingRecord } from '@/lib/backoffice/types';
 import type { GiftItem, WeddingContent } from '@/data/wedding';
 
 export function toPublicGifts(gifts: readonly GiftRecord[]): GiftItem[] {
   return gifts
-    .filter((gift) => gift.active)
+    .filter((gift) => gift.active && !gift.claimedBy)
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((gift) => ({
@@ -40,16 +41,32 @@ export function mergePublicContent(
     bride: record.bride || copy.bride,
     groom: record.groom || copy.groom,
     siteTitle: record.siteTitle || copy.siteTitle,
+    primaryColor: normalizeHex(record.primaryColor) ?? copy.primaryColor,
     phrase: record.message || copy.phrase,
     wedding: {
       ...copy.wedding,
       quote: record.message || copy.wedding.quote,
       quoteAuthor: record.quoteAuthor || copy.wedding.quoteAuthor,
+      visitorsLede: record.visitorsIntro.trim() || copy.wedding.visitorsLede,
+      hotels: (() => {
+        const fromRecord = record.hotels
+          .filter((hotel) => hotel.name.trim())
+          .map((hotel) => ({
+            id: hotel.id,
+            name: hotel.name.trim(),
+            address: hotel.address.trim(),
+            mapUrl: hotel.mapUrl.trim(),
+            note: hotel.note.trim(),
+          }));
+        return fromRecord.length > 0 ? fromRecord : [...copy.wedding.hotels];
+      })(),
     },
     dateTimeIso: record.dateTimeIso || copy.dateTimeIso,
     dateLabel: formatWeddingDate(record.dateTimeIso) || copy.dateLabel,
     heroImage: record.photoUrl || copy.heroImage,
     logoUrl: record.logoUrl || copy.logoUrl,
+    giftsFlowerUrl: record.giftsFlowerUrl || copy.giftsFlowerUrl,
+    albumFlowerUrl: record.albumFlowerUrl || copy.albumFlowerUrl,
     hero: {
       ...copy.hero,
       envelope: record.envelopeUrl || copy.hero.envelope,
